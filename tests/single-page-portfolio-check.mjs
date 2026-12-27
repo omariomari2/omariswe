@@ -1,7 +1,5 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-import vm from 'node:vm';
-import { createHash } from 'node:crypto';
 
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const js = fs.readFileSync(new URL('../assets/js/index-new.js', import.meta.url), 'utf8');
@@ -11,7 +9,6 @@ const manifest = JSON.parse(manifestText);
 const llmsText = fs.readFileSync(new URL('../llms.txt', import.meta.url), 'utf8');
 const robotsText = fs.readFileSync(new URL('../robots.txt', import.meta.url), 'utf8');
 const sitemapText = fs.readFileSync(new URL('../sitemap.xml', import.meta.url), 'utf8');
-const openAiSvg = fs.readFileSync(new URL('../assets/openai.svg', import.meta.url), 'utf8');
 const cloudSvg = fs.readFileSync(new URL('../assets/cloud.svg', import.meta.url), 'utf8');
 const heroHintSvg = fs.readFileSync(new URL('../assets/arr.svg', import.meta.url), 'utf8');
 const blueSkyPath = new URL('../assets/blue-sky.html', import.meta.url);
@@ -30,8 +27,9 @@ assert.match(html, /data-scroll-target=["']#top["']/, 'Bright Owusu mark must re
 assert.match(html, /<header id=["']top["'] class=["'][^"']*home-header[^"']*["'][^>]*>[\s\S]*?<iframe[^>]*src=["']assets\/blue-sky\.html["'][^>]*aria-hidden=["']true["'][^>]*tabindex=["']-1["']/, 'Hero must embed the supplied HTML as an inert background');
 assert.doesNotMatch(html, /blue-sky\.css|gradient-aozora/, 'Old CSS approximation must not remain active');
 assert.ok(fs.existsSync(blueSkyPath), 'Supplied Blue sky HTML is missing');
-const blueSkyHash = createHash('sha256').update(fs.readFileSync(blueSkyPath)).digest('hex');
-assert.equal(blueSkyHash, 'fc6e2326c6248496c6a965510d989313c86ccae08649171aa5260f6e64151615', 'Supplied Blue sky HTML must remain byte-for-byte unchanged');
+const blueSky = fs.readFileSync(blueSkyPath, 'utf8');
+assert.doesNotMatch(blueSky, /data:image\/jpeg/, 'Hero background should be plain blue, without the cloudy sky photo');
+assert.match(blueSky, /id="Film grain"[^>]*mix-blend-mode:overlay/, 'Hero background must keep its film grain');
 assert.match(css, /\.home-header \.hero-gradient-frame \{[^}]*position: absolute;[^}]*inset: 0;[^}]*pointer-events: none;/, 'Supplied gradient must cover the hero without intercepting interaction');
 assert.match(css, /\.home-header \{[^}]*background: transparent;/, 'Hero fallback must not cover the Blue sky gradient');
 assert.match(css, /\.home-header \.personal-image \{[^}]*background: transparent;/, 'Hero image layer must not cover the Blue sky gradient');
@@ -49,9 +47,7 @@ assert.match(html, /data-description=["'][^"']+["']/, 'experience modal descript
 assert.match(html, /id=["']github-activity["']/, 'GitHub activity section missing');
 assert.doesNotMatch(html + js + css, /data-github-card|data-github-grid|github-card-popover|initGithubCard|github-contributions-api/, 'The GitHub hover card and its requests must be removed');
 assert.doesNotMatch(html, /ask-agent-wrap|ask-agent-providers|ask-agent-trigger/, 'About section Ask Agent controls should be removed');
-assert.match(html, /id=["']ask-agent-hanger["']/, 'Header Chat Agent control missing');
-assert.match(html, /Ask your agent about me/, 'Header Chat Agent label missing');
-assert.match(html, /src=["']assets\/openai\.svg(?:\?[^"']*)?["']/, 'Header OpenAI image missing');
+assert.doesNotMatch(html + js + css, /Ask your agent about me|agent-handoff|initAskAgent|hanger/, 'Header Ask Agent tab should be removed');
 assert.match(html, /<img[^>]*id=["']hero-arrow["'][^>]*src=["']assets\/cl\.png["']/, 'Hero image should use cl.png');
 assert.match(html, /<span class=["']name-primary["']>Bright Omari Owusu<\/span>\s*<\/h1>/, 'Hero name should occupy one line without a role subtitle');
 assert.doesNotMatch(html, /class=["']name-h1["'][^>]*data-scroll/, 'Hero name should not use marquee scrolling');
@@ -95,14 +91,6 @@ assert.match(css, /\.hero-title-hint \{[^}]*transform: rotate\(-48deg\) scaleX\(
 assert.match(css, /@media screen and \(max-width: 720px\) \{[\s\S]*?\.hero-title-hint \{[\s\S]*?left: calc\(100% \+ \.4em\);[\s\S]*?width: 1\.25em;/, 'Hero title hint arrow should be small and right-aligned on mobile');
 assert.match(css, /@media screen and \(max-width: 720px\) \{[\s\S]*?\.hero-title-hint \{[\s\S]*?transform: translateY\(-50%\) rotate\(-12deg\) scaleX\(-1\);/, 'Hero title hint arrow should point left on mobile');
 assert.match(css, /@media screen and \(max-width: 720px\) \{[\s\S]*?\.hero-tech-stack \{[^}]*display: grid;[^}]*order: -1;/, 'Mobile hero technologies should remain visible above the title');
-assert.match(openAiSvg, /fill=["']#fff["']/i, 'Header OpenAI image must be white');
-assert.match(css, /\.home-header \.hanger-chat-image \{[\s\S]*?width: 2\.5em;[\s\S]*?height: 2\.5em;/, 'Header OpenAI image is not scaled down');
-assert.match(css, /\.home-header \.hanger-chat-image \{[^}]*top: 50%;[^}]*transform: translateY\(-50%\);/, 'Header OpenAI image is not vertically centered');
-assert.match(css, /\.home-header \.hanger-chat-image \{[^}]*right: 1\.75em;/, 'Header OpenAI image is not horizontally aligned');
-assert.match(css, /\.home-header \.hanger-chat-image \{[^}]*animation: hanger-chat-spin 8s linear infinite;/, 'Header OpenAI image is not spinning');
-assert.match(css, /\.home-header \.hanger \{[^}]*z-index: 10;/, 'Header Chat Agent control must sit above overlapping content');
-assert.match(css, /\.home-header \.get-height \{[^}]*z-index: 10;[^}]*pointer-events: none;/, 'Header overlay must not block the Chat Agent control');
-assert.match(css, /\.home-header \.hanger \{[^}]*pointer-events: auto;/, 'Chat Agent control must remain clickable');
 assert.doesNotMatch(css, /\.ask-agent-(?:wrap|button|trigger|providers|provider)/, 'About section Ask Agent styles should be removed');
 assert.match(css, /\.home-header \.big-name h1 \{[\s\S]*?font-size: 2em;/, 'Hero name should match the Engineer title size');
 assert.doesNotMatch(css, /font-size: max\((?:4\.5em, 7\.5vw|6\.5em, 10\.5vw|7\.5em, 12vw|8em, 13\.5vw|9em, 15vw)\)/, 'Hero name should not retain an oversized size');
@@ -121,30 +109,11 @@ assert.match(css, /\.loading-screen \{[^}]*height: 100vh;/, 'Loader screen must 
 assert.match(css, /\.home-header \{[^}]*height: 100vh;[^}]*min-height: 100vh;/, 'Hero must be exactly one viewport tall');
 assert.doesNotMatch(css, /\.home-header \{[^}]*min-height: 115vh;/, 'Hero must not retain the oversized desktop height');
 assert.doesNotMatch(css, /min-height: 110vh|min-height: calc\([^)]*\* 110\)/, 'Hero must not retain the oversized mobile height');
-assert.match(css, /@keyframes hanger-chat-spin/, 'Header OpenAI spin animation is missing');
-assert.match(css, /prefers-reduced-motion: reduce[\s\S]*?\.home-header \.hanger-chat-image \{[^}]*animation: none;/, 'Header OpenAI spin must respect reduced motion');
-assert.match(html, /data-agent-handoff/, 'Shared agent handoff hook missing');
-assert.match(html, /href=["']https:\/\/chatgpt\.com\/["']/, 'Ask Agent fallback URL missing');
 assert.match(html, /href=["']https:\/\/omari\.is-a\.dev\/agent-manifest\.json["']/, 'Public portfolio manifest link missing');
 assert.match(html, /rel=["']describedby["'][^>]*href=["']https:\/\/omari\.is-a\.dev\/llms\.txt["']/, 'LLM discovery link missing');
 assert.match(html, /<script type=["']application\/ld\+json["']>[\s\S]*?"@type": "ProfilePage"[\s\S]*?"@type": "Person"[\s\S]*?"name": "Bright Omari Owusu"/, 'ProfilePage Person structured data missing');
-assert.match(js, /function initAskAgent/, 'Ask Agent initializer missing');
 assert.doesNotMatch(js, /function initHeroTechStack|classList\.toggle\(['"]is-open['"]/, 'Persistent hero technologies should not use a click toggle');
-assert.match(js, /querySelectorAll\('\[data-agent-handoff\]'\)/, 'Agent handoff links are not initialized together');
 assert.doesNotMatch(js, /ask-agent-trigger|ask-agent-providers|agentProvider/, 'About section Ask Agent toggle logic should be removed');
-const askAgentSource = js.slice(js.indexOf('function initAskAgent()'), js.indexOf('function initHeroCloudInteraction()'));
-const handoff = { dataset: {} };
-vm.runInNewContext(`${askAgentSource}\ninitAskAgent();`, {
-  URL,
-  document: {
-    querySelectorAll: () => [handoff],
-    querySelector: () => ({ getAttribute: () => 'https://omari.is-a.dev/agent-manifest.json' }),
-  },
-  window: { location: { href: 'https://omari.is-a.dev/' } },
-});
-const chatUrl = new URL(handoff.href);
-assert.equal(chatUrl.origin, 'https://chatgpt.com', 'Ask Agent must open ChatGPT');
-assert.equal(chatUrl.searchParams.get('q'), 'Who is Bright Omari Owusu?', 'Ask Agent must use a clean entity question');
 assert.equal(typeof manifest.agentPrompt, 'string', 'manifest agent prompt missing');
 assert.match(manifest.agentPrompt, /concise professional summary/i, 'manifest agent prompt changed unexpectedly');
 assert.equal(manifest.handoffPrompt, 'Who is Bright Omari Owusu?', 'manifest handoff prompt changed unexpectedly');

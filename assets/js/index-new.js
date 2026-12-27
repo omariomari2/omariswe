@@ -521,7 +521,6 @@ function initScript() {
   initPlayVideoInview();
   initScrolltriggerAnimations();
   initProjectModal();
-  initAskAgent();
   initHeroCloudInteraction();
 }
 
@@ -1549,25 +1548,6 @@ function initProjectModal() {
         if (e.key === 'Escape' && modal.classList.contains('active')) {
             closeModal();
         }
-    });
-}
-
-/**
- * Ask Agent ChatGPT handoff
- */
-function initAskAgent() {
-    const handoffs = document.querySelectorAll('[data-agent-handoff]');
-    if (!handoffs.length) return;
-
-    const manifestLink = document.querySelector('link[rel="alternate"][type="application/json"]');
-    const manifestUrl = manifestLink
-        ? new URL(manifestLink.getAttribute('href'), window.location.href).href
-        : new URL('agent-manifest.json', window.location.href).href;
-    const prompt = 'Who is Bright Omari Owusu?';
-
-    handoffs.forEach((handoff) => {
-        handoff.href = `https://chatgpt.com/?q=${encodeURIComponent(prompt)}`;
-        handoff.dataset.manifestUrl = manifestUrl;
     });
 }
 
